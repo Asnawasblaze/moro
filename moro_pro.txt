@@ -1,0 +1,312 @@
+Moro AI: Modular Vision System Documentation
+
+1. Project Overview
+Moro AI is a unified computer vision platform that transforms standard camera feeds (CCTV or laptop webcams) into an intelligent monitoring system. The project uses a Modular Micro-Model Architecture, allowing users to toggle specific AI capabilities on and off independently via a centralized web dashboard.
+
+Core Technology Stack
+Frontend/UI: Streamlit (Python-based dashboard).
+AI Engine: Ultralytics YOLOv8 (Object, Threat, and Dashcam detection).
+Database: Firebase Realtime Database (Human Analytics & Persistent Logs).
+Face Recognition: DeepFace or InsightFace (Model 1 & Model 4).
+
+
+
+the model will having many Features.
+
+its all are camera related.
+the model will be implemented in a existing CCTV camera *Note: for now im using webcam of laptop*.
+I need a weapp for view that, what camera is detecting should be lively displayed in the web app.
+
+**In that webapp i want a "toggle" options near each feature.**
+
+- whatever the feature Im enabling that model should be combined and run as one model -
+its like many model existing seperately, whatever i enable through the toggle that models should combine and work as one model
+if i enable model 1 - model 1 will be running
+if i enable model 1, model 3 - model 1 and model 3 will be running
+if i enable all the models - all the models will be running
+
+2. System Architecture & Dashboard Design
+The "Toggle & Replicate" Logic
+The dashboard features a side-by-side "Replicated View" system. Even though only one camera is used, enabling a toggle creates a new "neighboring" camera window in the UI that displays the specific overlays for that model.
+
+->Modular Activation: Features only consume processing power when their respective toggle is ON.
+
+->Expansion Details: Beneath the camera grid, an expandable list view provides in-depth metrics and history for each active model.
+
+
+3. Detailed Feature Specifications :
+model 1 - Home & Small Business Security :
+    Human Detection & Alerts - Detect people entering view.
+    Unknown Person Alert - Alert if face not in known list.
+    Intrusion Detection - Entry into restricted area.
+    Two-Way Talk - Speak through phone speaker.
+    Siren / Alarm Trigger - Auto or manual.
+
+    -This model will have the details of the known person, when they come it will detenct and  shows thee name of  them, when unknown person comes it will show unknown
+    -Intrusion detection - detects and alert in the webapp that x number of persons are coming inside the restricted area.
+    -add a push button to the camera so the user can talk to the people standing near to the camera in webappp camera view itself.
+    -add a siren button also that makes a siren to the people who are standing near the camera.
+
+
+model 2 - Threat & Safety Detection
+    Fire/Smoke Detection
+    Wild Animal Detection - Snake, dog, cattle, etc.
+    Fight/Violence Detection
+    Crowd Formation Alert
+    Shouting / Help Audio Detection
+
+    -if fire seen in the camera view that alerts in the webapp, with a voice fire in (x place)where the camera is placed.
+    -if smoke is seen in the camera view that alerts in the webapp, with a voice smoke in (x place)where the camera is placed.
+    -if wild animal is detected through the camera the user will get the alert in (in-app) message and call that automated message ""tiger" is detected outside, dont go outside"
+    -if people are fighting in the camera view the model should detect and send message in (in-app) message tot he user. and in camera, the siren should be activated.
+    -if many members crowded, the model detects and send in-app message to the user. crowd formed in the (x place) where the camera is placed.
+    -emergency voice detection, if people near the surrounding are shouting, the shouting emergency words should be recognized and send message to the user in (in-app) message.
+
+
+model 3 - Dashcam & Road Safety Mode
+    Continuous Drive Recording
+    Accident/Crash Detection - Sudden impact.
+    Front Vehicle Distance Alert
+    SOS Trigger on Accident
+    AI Voice Guidance - “Stay calm, help is on the way.”
+
+    -this model is adding intelligence to the dashcam, 
+    -this will record the entire journey.
+    -in camera view itself the speed and location will be shown in top right corner.
+    -in camera itself the distance between front car and user car distance will be shown.
+    -SOS trigger button in left bottom corner. - this will trigger and send loction and live video to the persons in the list (added by the user, they may be relative,sibling,etc,.)
+    - AI voice agent , will update the things to the user. that "help is on the way", SOS triggered, "location sent", "Be calm", "drink some water" - in a sequence.
+
+model 4 - Smart Human Analytics
+    Face Recognition (Known/Unknown)
+    Entry/Exit Count
+    Visitor Log
+    Staff/Family Attendance
+
+    -this is not a model but, we need code for this seperately, like the model 1 will be detecting the known and unknow person, this model will be segregating the details, becuase I would like to make this model as updated version of the model 1.Model 1 is only detection and model 4 is for human analytics, if they want records the user needs to upgrade to pro.
+
+    -In this the known and unknown list of the persons will be available for the future use.
+    -and entry exit of a particular person count will be given.
+    -then visitor log will be maintained , are they still inside, or they left, for sample 5 records will be shown in the home page, if they want hey can view the log seperately, the log will be available like history in another page.
+    -staff attendance is another feature in this Model, while uploading the picture of the known person, they can mention as staff so when the staff has come and left the place will also be recorded as seperate log to check and giive salary proof it will be used.
+
+
+model 5 - Object & Asset Monitoring
+    Object Detection - vehicles, packages, tools.
+    Pet Detection & Alerts
+    Keyword Detection – “help”, “stop”, etc.
+
+    -if anything in the veranda is taken by the knwon person, the model should be record simply, if anything taken by unknown person, it shoud alert the user in (in-app) message, that unknown person is taking the vehicle or cycle or the broomstick or plucking fruits.whatever is taken in the camera view by the unknown person should be alerted the user.
+    -pets shhould be enroll in this model and user need to enroll the pets through uploading the images of the pets from different angles. If the pet leaves the restricted area, or crooses the gate, user should get an alert message in (in-app) message.
+
+
+The web app:
+the web app should have the dashboard to all this in one place.
+the side bar - include whatever is needed in the sidebar.
+
+the models should contain toggle so when enabled only it should work
+**the characteristics and functions of the each model should work ONLY when the toggle is ON.**
+
+camera view foor the all the models  will be seperate , while toggling one by one wil add neighbour camera view with enabled model name, but for the same camera view
+model 1 - detectiong and showing the person detail | model 2 - detecting and showing the details of fire or smoke 
+model 3 - detecting and showing the dashcam mode (whatever mention above should be shown) | model 4 - camera view with human detection
+
+like that all camera should be shown seperately even though it replicate the same camera view.
+
+------------------
+
+below the camera view the model listed in list view with expansion symbols, if expanded the details of the each respected model, should be shown.
+for example : 
+    - the model 1 will show the current day humman analytics, no history or see all button will available as model 4
+    - the model 2 will show the system clear if no threats. and count of each detected things. on that month, somke -2, fire -1, wild animal -2, etc.,.the history of the  model 2 will also will be available
+    - the model 3 is dashcam mode, it will show the history of the trips and accidents on that month.
+    - the model 4 will show the human analytics all details, with more details unlike model 1, and it will have the history, visitor log, staff attendance.
+    - the model 5 will show object detection theft history seperately, and vehicle history seperately, and pet history log if it left the restricted area.
+
+
+Moro_AI/
+├── app.py                  # Main Streamlit logic
+├── requirements.txt        # Package list (ultralytics, firebase-admin, etc.)
+├── serviceAccountKey.json  # Firebase credentials
+├── models/                 # Pre-trained YOLOv8 weights (.pt files)
+└── known_faces/            # Database of images for Face ID
+
+
+================================================================================
+                        MODEL TO CODE FILE MAPPING
+================================================================================
+
+This section maps each Model to its corresponding Python code file in the backend.
+
+┌────────────────────────────────────────────────────────────────────────────┐
+│                    BACKEND CODE STRUCTURE                                  │
+├────────────────────────────────────────────────────────────────────────────┤
+│  moro_integrated/backend/                                                  │
+│  ├── app.py                    # Main controller (orchestrates all models) │
+│  ├── src/                                                                  │
+│  │   ├── face_manager.py       # Model 1 & 4 - Face Detection/Recognition │
+│  │   ├── threat_detector.py    # Model 2 - Threat & Safety Detection      │
+│  │   ├── detector.py           # Model 5 - Object Detection (YOLO)        │
+│  │   ├── pet_manager.py        # Model 5 - Pet Enrollment & Management    │
+│  │   └── audio_monitor.py      # Audio/Voice features (TTS, STT)          │
+│  ├── faces/                    # Enrolled face images storage             │
+│  ├── pets/                     # Enrolled pet images storage              │
+│  └── yolov8n.pt               # YOLOv8 Nano model weights                 │
+└────────────────────────────────────────────────────────────────────────────┘
+
+--------------------------------------------------------------------------------
+MODEL 1 - Home & Small Business Security
+--------------------------------------------------------------------------------
+Code File: /backend/src/face_manager.py
+
+Features Implemented:
+  ├── Face Detection (Haar Cascade Classifier)
+  ├── Face Recognition (LBPH - Local Binary Pattern Histogram)
+  ├── Known Person Identification with Roles (Owner, Family, Guest, Staff)
+  ├── Unknown Person Alert
+  ├── Face Enrollment (manual + auto-capture 20 photos)
+  └── Role-based Access Control
+
+Key Functions:
+  • identify_faces(frame)        - Detect & recognize faces in frame
+  • enroll_face_from_base64()    - Enroll new face from web upload
+  • load_known_faces()           - Load trained face model
+  • delete_face()                - Remove enrolled face
+
+--------------------------------------------------------------------------------
+MODEL 2 - Threat & Safety Detection
+--------------------------------------------------------------------------------
+Code File: /backend/src/threat_detector.py
+
+Features Implemented:
+  ├── Fire Detection (HSV color analysis + motion detection)
+  ├── Smoke Detection (low saturation + motion analysis)
+  ├── Weapon Detection (YOLO - knife, scissors, baseball bat)
+  ├── Wild Animal Detection (YOLO - bear, tiger, cow, dog, snake, etc.)
+  ├── Violence/Fight Detection (motion + proximity analysis)
+  ├── Crowd Formation Alert (person count >= 5)
+  └── Voice Alerts with location information
+
+Key Functions:
+  • process_frame(frame)         - Main processing (single YOLO inference)
+  • _run_yolo_once(frame)        - Run YOLO detection (optimized)
+  • _detect_fire_fast(frame)     - Fire detection
+  • _detect_smoke_fast(frame)    - Smoke detection
+  • _detect_violence_fast()      - Violence/fight detection
+  • draw_threats_on_frame()      - Draw threat indicators on video
+  • _compile_alerts()            - Generate voice alert messages
+
+Alert Types:
+  • FIRE      → "Fire detected in {location}. Please evacuate."
+  • SMOKE     → "Smoke detected in {location}. Please investigate."
+  • WEAPON    → "Danger! A {weapon} has been detected."
+  • ANIMAL    → "A {animal} detected. Stay inside."
+  • VIOLENCE  → "Fight detected. Security notified." (auto-siren)
+  • CROWD     → "Crowd of {N} people detected."
+
+--------------------------------------------------------------------------------
+MODEL 3 - Dashcam & Road Safety Mode
+--------------------------------------------------------------------------------
+Code File: NOT IMPLEMENTED YET
+
+Planned Features:
+  ├── Continuous Drive Recording
+  ├── Accident/Crash Detection
+  ├── Front Vehicle Distance Alert
+  ├── SOS Trigger on Accident
+  └── AI Voice Guidance
+
+--------------------------------------------------------------------------------
+MODEL 4 - Smart Human Analytics
+--------------------------------------------------------------------------------
+Code File: /backend/src/face_manager.py (shared with Model 1)
+
+Features Implemented:
+  ├── Face Recognition (same as Model 1)
+  ├── Entry/Exit Count
+  ├── Visitor Log
+  ├── Staff/Family Attendance
+  └── Known/Unknown Person History
+
+Note: Model 4 uses the same face_manager.py as Model 1, but focuses on
+analytics and logging rather than just detection alerts.
+
+--------------------------------------------------------------------------------
+MODEL 5 - Object & Asset Monitoring
+--------------------------------------------------------------------------------
+Code Files: 
+  • /backend/src/detector.py      - Object Detection (YOLO)
+  • /backend/src/pet_manager.py   - Pet Enrollment & Management
+
+Features Implemented:
+  ├── Object Detection (YOLO - vehicles, packages, tools)
+  ├── Person Counting & Tracking
+  ├── Pet Detection & Alerts (dog, cat, bird)
+  ├── Visitor ID Tracking
+  └── Pet Enrollment (with restricted area alerts)
+
+Key Functions (detector.py):
+  • detect_and_track(frame)      - Detect objects with tracking IDs
+  • ObjectDetector class         - Main detection class
+
+Key Functions (pet_manager.py):
+  • enroll_pet_from_base64()     - Enroll new pet from web upload
+  • get_enrolled_pets()          - List all enrolled pets
+  • delete_pet()                 - Remove enrolled pet
+
+--------------------------------------------------------------------------------
+MAIN CONTROLLER - app.py
+--------------------------------------------------------------------------------
+Code File: /backend/app.py
+
+The app.py orchestrates all models in the camera_loop():
+
+```python
+# Model 1 & 4: Face Recognition
+if active_models["MODEL_1_SECURITY"] or active_models["MODEL_4_ANALYTICS"]:
+    face_locs, names, roles = face_manager.identify_faces(frame)
+
+# Model 2: Threat Detection  
+if active_models["MODEL_2_THREAT"]:
+    threat_result = threat_detector.process_frame(frame, face_regions)
+
+# Model 5: Object/Asset Detection
+if active_models["MODEL_5_ASSETS"]:
+    detections, visitors, people, pets = object_detector.detect_and_track(frame)
+```
+
+Performance Optimizations:
+  • Frame skipping (detection every 2-3 frames)
+  • Cached results for smooth rendering
+  • Lazy model initialization (load only when enabled)
+  • Single YOLO inference per frame (not multiple)
+
+================================================================================
+
+
+Component,Training Needed?,Setup / Library
+Human/Object Detection,No (Use Pre-trained),pip install ultralytics (YOLOv8)
+Face Recognition,Registration only,"pip install insightface. You just need a folder of ""Known People"" photos."
+Fire/Smoke Detection,Optional,You can use a pre-trained YOLO model specifically for fire/smoke from Roboflow.
+Audio/Shouting,Yes,Use pyaudio and a simple frequency analyzer or a pre-trained sound classifier like YAMNet.
+Dashcam (Model 3),Logic-based,Uses GPS data and mathematical formulas for distance (bounding box size vs. known object width).
+    
+
+Deployment (Streamlit Cloud)
+Web Accessibility: The app can be hosted online via Streamlit Community Cloud.
+
+Security: Firebase credentials should be stored in Streamlit "Secrets" rather than public code.
+
+Hardware Compatibility: Optimized to run on standard laptop hardware (CPU) using the YOLOv8n (Nano) model for low-latency performance.    
+
+
+
+    
+Installation
+
+    pip install streamlit ultralytics opencv-python-headless insightface deepface
+
+voicemodel - for interacting with the unknwon person, 
+mobile app
+visiterlog - 
+video capture for the face.
