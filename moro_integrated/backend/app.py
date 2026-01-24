@@ -10,6 +10,14 @@ import cv2
 import base64
 import sys
 
+# Fire Detection - Roboflow Inference SDK
+try:
+    from inference_sdk import InferenceHTTPClient
+    ROBOFLOW_AVAILABLE = True
+except ImportError:
+    ROBOFLOW_AVAILABLE = False
+    print("⚠️ inference_sdk not installed. Fire detection will be disabled.")
+
 # Add src to path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'src'))
 
@@ -66,6 +74,19 @@ audio_monitor = None
 camera = None
 camera_thread = None
 running = False
+
+# Fire Detection - Roboflow Client
+fire_detector = None
+FIRE_MODEL_ID = "moro-ai/2"
+FIRE_API_URL = "https://serverless.roboflow.com"
+FIRE_API_KEY = "yGASWRk81ktUKfSf95GS"
+fire_last_alert_time = 0
+FIRE_ALERT_COOLDOWN = 30  # 30 seconds between fire alerts (message + voice)
+
+# Alert cooldown system - 30 seconds between same type alerts
+alert_cooldowns = {}  # {alert_type: last_alert_timestamp}
+voice_alert_cooldowns = {}  # {alert_type: last_voice_alert_timestamp}
+ALERT_COOLDOWN_SECONDS = 30  # 30 seconds cooldown for each alert type
 voice_enrollment_state = {
     "active": False,
     "step": "idle",
@@ -144,7 +165,7 @@ init_db()
 
 def camera_loop():
     """Main camera processing loop with optimized performance."""
-    global latest_frame, running, camera, object_detector, threat_detector
+    global latest_frame, running, camera, object_detector, threat_detector, fire_detector, fire_last_alert_time
     
     print("Starting camera loop...")
     camera = cv2.VideoCapture(0)
@@ -212,22 +233,13 @@ def camera_loop():
                 label = f"{name} ({role})" if name != "Unknown" else "UNKNOWN"
                 cv2.putText(processed_frame, label, (left, top-10), cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, 2)
                 
-                # Log unknown detections with voice alert (only on detection frames)
+                # Log unknown detections (message alert only - NO VOICE)
                 if name == "Unknown" and frame_count % FACE_DETECT_INTERVAL == 0:
                     add_alert("UNKNOWN_PERSON", "⚠️ Unknown person detected", priority=True, model="SECURITY")
-                    # Add to threat alerts for voice notification
-                    voice_alert = {
-                        'type': 'UNKNOWN_PERSON',
-                        'message': '⚠️ Unknown person detected at entrance',
-                        'voice_message': 'Alert! An unknown person has been detected.',
-                        'action': 'investigate',
-                        'priority': 'HIGH',
-                        'timestamp': datetime.now().isoformat()
-                    }
-                    system_state["threat_alerts"] = [voice_alert] + system_state.get("threat_alerts", [])[:4]
+                    # Voice alert intentionally removed per user request
         
         # ========================================
-        # Model 2: Threat Detection (every 3 frames)
+        # Model 2: Threat Detection + Fire Detection (every 3 frames)
         # ========================================
         if system_state["active_models"]["MODEL_2_THREAT"]:
             # Lazy initialize threat detector only when needed
@@ -235,6 +247,15 @@ def camera_loop():
                 print("Initializing Threat Detector (on-demand)...")
                 threat_detector = ThreatDetector(camera_location="Main Camera")
                 print("✓ Threat Detector initialized")
+            
+            # Lazy initialize fire detector (Roboflow model)
+            if fire_detector is None and ROBOFLOW_AVAILABLE:
+                print("Initializing Fire Detector (Roboflow moro-ai/2)...")
+                fire_detector = InferenceHTTPClient(
+                    api_url=FIRE_API_URL,
+                    api_key=FIRE_API_KEY
+                )
+                print("✓ Fire Detector initialized")
             
             if frame_count % THREAT_DETECT_INTERVAL == 0:
                 # Use cached face regions if available, otherwise detect
@@ -252,20 +273,73 @@ def camera_loop():
                 system_state["detected_animals"] = [a['class'] for a in threats['animals']]
                 system_state["current_people"] = threat_result['person_count']
                 
-                # Process alerts
+                # ========================================
+                # Fire/Smoke Detection using Roboflow
+                # ========================================
+                if fire_detector and ROBOFLOW_AVAILABLE:
+                    try:
+                        # Encode frame for Roboflow API
+                        _, fire_buffer = cv2.imencode('.jpg', frame)
+                        fire_img_b64 = base64.b64encode(fire_buffer).decode('utf-8')
+                        
+                        # Run inference with Roboflow model
+                        fire_result = fire_detector.infer(fire_img_b64, model_id=FIRE_MODEL_ID)
+                        fire_predictions = fire_result.get("predictions", [])
+                        
+                        # Process fire/smoke detections
+                        if fire_predictions:
+                            current_time = time.time()
+                            
+                            # Draw fire/smoke detections on frame
+                            for pred in fire_predictions:
+                                x, y, w, h = int(pred["x"]), int(pred["y"]), int(pred["width"]), int(pred["height"])
+                                x1, y1 = x - w // 2, y - h // 2
+                                x2, y2 = x + w // 2, y + h // 2
+                                
+                                # Red boxes for fire/smoke
+                                cv2.rectangle(processed_frame, (x1, y1), (x2, y2), (0, 0, 255), 3)
+                                label = f'{pred["class"]} {pred["confidence"]:.2f}'
+                                cv2.putText(processed_frame, label, (x1, y1 - 10), 
+                                           cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 255), 2)
+                            
+                            # Send alert with cooldown (both message and voice use add_voice_alert cooldown)
+                            fire_classes = [p["class"] for p in fire_predictions]
+                            fire_message = f"🔥 Fire/Smoke detected: {', '.join(fire_classes)}"
+                            
+                            # Use add_alert for message (has its own 30s cooldown)
+                            add_alert("FIRE_DETECTED", fire_message, priority=True, model="THREAT")
+                            system_state["hazard_detected"] = True
+                            
+                            # Use add_voice_alert for voice (has its own 30s cooldown)
+                            add_voice_alert(
+                                "FIRE_DETECTED", 
+                                fire_message, 
+                                'Fire alert! Fire or smoke has been detected. Please evacuate immediately.',
+                                priority='CRITICAL',
+                                action='activate_siren'
+                            )
+                            
+                            # Auto-activate siren for fire
+                            if not system_state['siren_active']:
+                                system_state['siren_active'] = True
+                                add_alert("SIREN", "Siren auto-activated due to fire detection", priority=True, model="THREAT")
+                                
+                    except Exception as e:
+                        print(f"Fire detection error: {e}")
+                
+                # Process regular threat alerts
                 for alert in threat_result['alerts']:
                     add_alert(alert['type'], alert['message'], priority=True, model="THREAT")
                     
+                    # Use add_voice_alert for voice (has 30s cooldown)
                     if 'voice_message' in alert:
-                        voice_alert = {
-                            'type': alert['type'],
-                            'message': alert['message'],
-                            'voice_message': alert['voice_message'],
-                            'action': alert.get('action', 'none'),
-                            'priority': alert['priority'],
-                            'timestamp': datetime.now().isoformat()
-                        }
-                        system_state["threat_alerts"] = [voice_alert] + system_state.get("threat_alerts", [])[:4]
+                        add_voice_alert(
+                            alert['type'],
+                            alert['message'],
+                            alert['voice_message'],
+                            priority=alert['priority'],
+                            action=alert.get('action', 'none')
+                        )
                     
                     if alert.get('action') == 'activate_siren' and not system_state['siren_active']:
                         system_state['siren_active'] = True
@@ -315,24 +389,34 @@ def camera_loop():
     system_state["camera_active"] = False
 
 def add_alert(alert_type, message, priority=False, model=""):
-    """Add alert to system state and database."""
-    current_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    """Add alert to system state and database with 30-second cooldown."""
+    global alert_cooldowns
     
-    # Prevent spam
-    for existing in system_state['alerts'][:3]:
-        if existing['type'] == alert_type:
+    current_timestamp = time.time()
+    current_time_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    
+    # Check 30-second cooldown for this alert type
+    if alert_type in alert_cooldowns:
+        time_since_last = current_timestamp - alert_cooldowns[alert_type]
+        if time_since_last < ALERT_COOLDOWN_SECONDS:
+            # Skip this alert - still in cooldown period
             return
+    
+    # Update cooldown timestamp
+    alert_cooldowns[alert_type] = current_timestamp
     
     alert_data = {
         "type": alert_type,
         "message": message,
-        "time": current_time,
+        "time": current_time_str,
         "priority": priority,
         "model": model
     }
     
     system_state['alerts'].insert(0, alert_data)
     system_state['alerts'] = system_state['alerts'][:20]
+    
+    print(f"📢 Alert: {alert_type} - {message}")
     
     # Save to database
     try:
@@ -341,11 +425,40 @@ def add_alert(alert_type, message, priority=False, model=""):
         cursor.execute('''
             INSERT INTO events (type, message, timestamp, priority, model)
             VALUES (?, ?, ?, ?, ?)
-        ''', (alert_type, message, current_time, 1 if priority else 0, model))
+        ''', (alert_type, message, current_time_str, 1 if priority else 0, model))
         conn.commit()
         conn.close()
     except Exception as e:
         print(f"DB Error: {e}")
+
+def add_voice_alert(alert_type, message, voice_message, priority='HIGH', action='none'):
+    """Add voice alert to threat_alerts with 30-second cooldown."""
+    global voice_alert_cooldowns
+    
+    current_timestamp = time.time()
+    
+    # Check 30-second cooldown for this voice alert type
+    if alert_type in voice_alert_cooldowns:
+        time_since_last = current_timestamp - voice_alert_cooldowns[alert_type]
+        if time_since_last < ALERT_COOLDOWN_SECONDS:
+            # Skip this voice alert - still in cooldown period
+            return False
+    
+    # Update cooldown timestamp
+    voice_alert_cooldowns[alert_type] = current_timestamp
+    
+    voice_alert = {
+        'type': alert_type,
+        'message': message,
+        'voice_message': voice_message,
+        'action': action,
+        'priority': priority,
+        'timestamp': datetime.now().isoformat()
+    }
+    system_state["threat_alerts"] = [voice_alert] + system_state.get("threat_alerts", [])[:4]
+    
+    print(f"🔊 Voice Alert: {alert_type} - {voice_message}")
+    return True
 
 # ============================================
 # API ROUTES
@@ -395,8 +508,23 @@ def start_camera():
 
 @app.route('/api/camera/stop', methods=['POST'])
 def stop_camera():
-    global running
+    global running, camera, camera_thread
     running = False
+    
+    # Wait for the camera thread to finish (max 3 seconds)
+    if camera_thread and camera_thread.is_alive():
+        camera_thread.join(timeout=3.0)
+    
+    # Force release camera if still open
+    if camera is not None:
+        try:
+            camera.release()
+            camera = None
+        except:
+            pass
+    
+    system_state["camera_active"] = False
+    print("✓ Camera stopped and released")
     return jsonify({"success": True, "message": "Camera stopped"})
 
 # --- Model Toggle ---

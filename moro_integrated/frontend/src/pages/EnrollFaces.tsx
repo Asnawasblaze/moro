@@ -94,7 +94,7 @@ export const EnrollFaces = () => {
                     };
                 }
             } catch (error) {
-                setMessage({ type: 'error', text: 'Could not access camera. Please check permissions.' });
+                setMessage({ type: 'error', text: 'Could not access camera. Please STOP the main camera first (click "Stop Camera" on the dashboard), then try again. The webcam can only be used by one application at a time.' });
                 setIsCameraModalOpen(false);
             }
         }, 100);
@@ -383,7 +383,7 @@ export const EnrollFaces = () => {
                     };
                 }
             } catch (error) {
-                setMessage({ type: 'error', text: 'Could not access camera. Please check permissions.' });
+                setMessage({ type: 'error', text: 'Could not access camera. Please STOP the main camera first (click "Stop Camera" on the dashboard), then try again. The webcam can only be used by one application at a time.' });
             }
         }, 100);
     };
